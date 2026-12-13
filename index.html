@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ising Model Lab</title>
+<meta name="claude:search" content="A two-part site about the 2D Ising model of a magnet. A plain-language theory page with a simulation video explains what the project does and why it matters, from hard drives and phase changes to AI and optimisation; a spin-flip wave transition then leads into a live lab with Metropolis and Wolff Monte Carlo, a temperature scan and the study's results. Styled like a minimal green-on-black instrument, with hover descriptions on every tab and control. Also known as a statistical physics explainer, phase transition simulator or ferromagnet Monte Carlo demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-view="theory">
+<nav aria-label="Main"><div class="wrap">
+  <a class="brand" href="#theory" data-route="theory" data-tip="Back to the start: the story of the project in plain language.">Ising Model Lab</a>
+  <div class="tabs" id="tabs">
+    <a href="#theory" data-route="theory" data-tip="What we built and why it matters, in plain language, with a short video.">Theory</a>
+    <a href="#simulator" data-route="simulator" data-tip="Play with a live magnet: drag the temperature and field, watch spins flip in real time.">Simulator</a>
+    <a href="#scan" data-route="scan" data-tip="One click heats the magnet and draws the phase transition point by point.">Temperature scan</a>
+    <a href="#results" data-route="results" data-tip="What the full study measured, and how close it came to the exact answer.">Results</a>
+    <a href="#method" data-route="method" data-tip="The physics behind it: the model, the algorithm, the error bars and the scaling.">Method</a>
+    <a href="#run" data-route="run" data-tip="The commands to reproduce the whole study on your own computer.">Run it</a>
+    <span class="ink" id="ink" aria-hidden="true"></span>
+  </div>
+</div></nav>
+
+<!-- ======================= THEORY VIEW ======================= -->
+<main id="view-theory" class="view" data-view="theory">
+  <section class="band t-hero"><div class="wrap">
+    <p class="kicker rv">A computer experiment in statistical physics</p>
+    <h1 class="rv" style="--d:1">How does a magnet decide <span>which way to point?</span></h1>
+    <p class="lede big rv" style="--d:2">A fridge magnet holds billions of atoms, and each behaves like a tiny compass needle called a <span class="term" tabindex="0" data-tip="Spin: the tiny built-in magnet of an atom. In this model it can only point up or down.">spin</span>. Neighbours like to point the same way, while heat shakes them at random. We built a program that plays out this tug of war and pinpoints the exact temperature where magnetism switches on.</p>
+    <div class="cta-row rv" style="--d:3">
+      <button class="enter" data-route="simulator" data-tip="Opens the live simulator, where you control the magnet yourself.">Enter the lab <span aria-hidden="true">→</span></button>
+      <a class="ghost" href="#story" data-scroll="story" data-tip="Jump to the video: how a magnet orders itself, in 56 seconds.">Watch the 56-second film</a>
+    </div>
+    <figure class="video rv" id="story" style="--d:4">
+      <div class="vframe"><video id="storyVideo" src="figures/ising_film.mp4" poster="figures/ising_film_poster.jpg" muted loop playsinline controls preload="metadata" aria-label="3D film: one spin flips among its neighbours, thousands of hot spins cool into order, clusters of every size appear at the tipping point, measured curves cross at Tc, and the title forms out of noise"></video></div>
+      <div class="vbar">
+        <figcaption id="vcap"></figcaption>
+        <div class="seg vswitch" role="group" aria-label="Video version">
+          <button aria-pressed="true" data-video="film" data-tip="A 3D film of the idea, drawn with simulated spins. Turn the sound on for the narration.">Film</button>
+          <button aria-pressed="false" data-video="real" data-tip="The actual Metropolis simulation on 10 000 spins, rendered frame by frame by this project.">Real simulation</button>
+        </div>
+      </div>
+    </figure>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2 class="rv">The idea in one minute</h2>
+    <p class="lede rv" style="--d:1">Each square below is a live simulation running in your browser. Green spins point up, black spins point down. The only thing that differs between the three is the temperature.</p>
+    <div class="minis">
+      <figure class="mini rv" style="--d:1"><canvas width="44" height="44" data-t="1.6" aria-label="Cold lattice: almost all spins agree"></canvas>
+        <figcaption><b>Cold: order wins</b>Neighbours agree, one colour takes over, and the material is magnetic.</figcaption></figure>
+      <figure class="mini rv" style="--d:2"><canvas width="44" height="44" data-t="2.269" aria-label="Critical lattice: clusters of every size"></canvas>
+        <figcaption><b>The tipping point</b>At the <span class="term" tabindex="0" data-tip="Critical temperature Tc: the exact temperature where order appears. For this model Tc = 2 / ln(1 + √2) ≈ 2.269.">critical temperature</span>, clusters of every size coexist. This is a <span class="term" tabindex="0" data-tip="Phase transition: a sudden change in how a material behaves, like water freezing into ice or a metal becoming magnetic.">phase transition</span>.</figcaption></figure>
+      <figure class="mini rv" style="--d:3"><canvas width="44" height="44" data-t="3.6" aria-label="Hot lattice: spins are random"></canvas>
+        <figcaption><b>Hot: chaos wins</b>Heat flips spins faster than neighbours can agree, so no magnetism survives.</figcaption></figure>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="wrap split">
+    <div><h2 class="rv">What we built</h2>
+      <p class="lede rv" style="--d:1">A complete virtual laboratory for one of the most famous models in physics, the 2D <span class="term" tabindex="0" data-tip="Ising model: a grid of spins that each point up or down and prefer to agree with their four neighbours. Proposed in the 1920s by Wilhelm Lenz and Ernst Ising.">Ising model</span>, written in Python and running here in your browser.</p></div>
+    <ol class="steps">
+      <li class="rv" style="--d:1"><b>A digital magnet</b>A grid of up to 65 000 spins. Each one feels only its four neighbours, yet together they behave like a real material.</li>
+      <li class="rv" style="--d:2"><b>A rule of chance</b>The <span class="term" tabindex="0" data-tip="Metropolis algorithm (1953): propose a random change, always accept it if it lowers the energy, otherwise accept it with probability e^(−ΔE/T).">Metropolis algorithm</span>: pick a spin at random. Flip it if that makes it agree more with its neighbours. If not, flip it anyway now and then, more often when hot. Repeat millions of times a second.</li>
+      <li class="rv" style="--d:3"><b>Instruments</b>We measure energy, the order level, how strongly the magnet reacts to heat, and how easily it can be pushed, all with honest error bars.</li>
+      <li class="rv" style="--d:4"><b>A truth test</b>Lars Onsager solved this exact model with pen and paper in 1944. Our simulation lands within 0.01&nbsp;% of his answer.</li>
+    </ol>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2 class="rv">Why it matters</h2>
+    <p class="lede rv" style="--d:1">The Ising model is physics' favourite toy because the same few rules show up far outside magnets. So does the <span class="term" tabindex="0" data-tip="Monte Carlo method: answering a hard question by running many random trials, named after the Monaco casino.">Monte Carlo</span> method we used to solve it.</p>
+    <div class="uses">
+      <article class="use rv" style="--d:1"><h3>Magnets and memory</h3><p>Hard drives store each bit as a patch of aligned spins. Knowing when heat destroys that order tells engineers how small and how hot a bit can get.</p></article>
+      <article class="use rv" style="--d:2"><h3>Tipping points everywhere</h3><p>Water boiling under pressure, metal alloys ordering, liquid crystals in screens: very different systems share the same tipping-point maths.</p></article>
+      <article class="use rv" style="--d:3"><h3>AI's family tree</h3><p>Hopfield networks and Boltzmann machines are Ising models with learnable connections. The work behind them won the 2024 Nobel Prize in Physics.</p></article>
+      <article class="use rv" style="--d:1"><h3>Hard optimisation problems</h3><p>Scheduling and routing problems can be rewritten as an Ising energy. Simulated annealing and quantum annealers then search for the lowest-energy, best answer.</p></article>
+      <article class="use rv" style="--d:2"><h3>A universal tool</h3><p>The same "roll the dice, accept or reject" idea helps estimate financial risk, render realistic light in films and analyse particle-collider data.</p></article>
+      <article class="use rv" style="--d:3"><h3>Crowds, opinions and cells</h3><p>Researchers borrow Ising models to study how opinions spread, how neurons fire together and how flocks align: anywhere neighbours influence each other.</p></article>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="wrap proof">
+    <div class="rv"><h2>How we know it works</h2>
+      <p class="lede">A simulation is only useful if it's right. This model has an exact answer, so we can check ours against it.</p></div>
+    <div class="vs rv" style="--d:1">
+      <div><span>Our simulation</span><strong>2.2694</strong></div>
+      <div><span>Onsager, 1944</span><strong class="exact">2.26919</strong></div>
+      <p>Tipping-point temperature. Agreement within 0.01&nbsp;%, with three more exact numbers matched in the Results.</p>
+    </div>
+  </div></section>
+
+  <section class="band t-cta"><div class="wrap">
+    <h2 class="rv">Ready to play with a magnet?</h2>
+    <p class="lede rv" style="--d:1">The lab has four parts. Hover over any of them to see what it does.</p>
+    <div class="chips rv" style="--d:2">
+      <button data-route="simulator" data-tip="Drag the temperature and field and watch the spins respond live.">Simulator</button>
+      <button data-route="scan" data-tip="Draw the phase transition yourself, one temperature at a time.">Temperature scan</button>
+      <button data-route="results" data-tip="The headline numbers and all the figures from the full study.">Results</button>
+      <button data-route="method" data-tip="The model, the algorithm and the error analysis in four short cards.">Method</button>
+    </div>
+    <button class="enter big rv" style="--d:3" data-route="simulator" data-tip="Opens the live simulator.">Enter the lab <span aria-hidden="true">→</span></button>
+  </div></section>
+</main>
+
+<!-- ======================= LAB VIEW ======================= -->
+<main id="view-lab" class="view" data-view="lab" hidden>
+<section class="band hero" id="simulator"><div class="wrap">
+  <h1>Watch a magnet <span>order itself</span>, one spin flip at a time</h1>
+  <p class="lede">Each pixel is a spin on a 2D lattice. The Metropolis algorithm flips them with probability min(1, e<sup>−ΔE/T</sup>). Cool the lattice below T<sub>c</sub> ≈ 2.269 and magnetic domains take over; heat it and the order dissolves.</p>
+
+  <div class="lab">
+    <section class="card" aria-label="Spin lattice">
+      <div id="scope"><span class="badge" id="badge">T = 2.269</span><canvas id="lattice" width="128" height="128" aria-label="Spin lattice: green spins point up, black spins point down"></canvas></div>
+      <div class="cap">
+        <span><span class="sw" style="background:var(--green)"></span>spin up <span class="sw" style="background:#000;margin-left:12px"></span>spin down</span>
+        <span>sweep <b class="mono" id="sweeps">0</b> · <b class="mono" id="rate">0</b> sweeps/s</span>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Controls">
+      <div class="btns">
+        <button id="play" data-tip="Pause or resume the simulation. Shortcut: Space." class="go">Pause</button>
+        <button id="step" data-tip="Advance exactly one sweep: every spin gets one chance to flip.">Step</button>
+        <button id="hot" data-tip="Scramble every spin at random, as if infinitely hot. Shortcut: R.">Randomise</button>
+        <button id="cold" data-tip="Point every spin up: the perfectly ordered, zero-temperature state.">All up</button>
+      </div>
+      <label data-tip="Higher temperature means more random flipping. Order appears below Tc ≈ 2.269." class="ctl"><span class="lbl">Temperature T <output id="Tout">2.269</output></span>
+        <input id="T" type="range" min="0.5" max="5" step="0.001" value="2.269"></label>
+      <div class="seg" style="margin:-6px 0 16px" aria-label="Temperature presets">
+        <button data-t="1.5" data-tip="Jump to T = 1.5, well inside the ordered (magnetic) phase.">Ordered</button><button data-t="2.269185" data-tip="Jump to the exact critical temperature, Tc ≈ 2.269.">Critical</button><button data-t="3.5" data-tip="Jump to T = 3.5, where heat wins and order disappears.">Disordered</button>
+      </div>
+      <label data-tip="An outside magnetic field. Positive favours green (up), negative favours black (down)." class="ctl"><span class="lbl">Magnetic field h <output id="hout">0.00</output></span>
+        <input id="h" type="range" min="-1" max="1" step="0.01" value="0"></label>
+      <div class="two" style="margin-bottom:14px">
+        <label data-tip="How many spins per side. Bigger lattices behave more like a real material."><span class="lbl">Lattice size</span>
+          <select id="L"><option value="32">32 × 32</option><option value="64">64 × 64</option><option value="128" selected>128 × 128</option><option value="256">256 × 256</option></select></label>
+        <label data-tip="How many sweeps to run per animation frame."><span class="lbl">Speed <output id="spfOut">2 sweeps/frame</output></span>
+          <input id="spf" type="range" min="1" max="20" step="1" value="2"></label>
+      </div>
+      <div class="seg" role="group" aria-label="Algorithm">
+        <button id="algM" data-tip="Flip one spin at a time with the Metropolis rule. This is the method the project studies." aria-pressed="true">Metropolis</button><button id="algW" data-tip="Flip whole clusters at once (Wolff). Much faster near the tipping point; needs zero field." aria-pressed="false">Wolff cluster</button>
+      </div>
+      <p class="note" id="algNote">Metropolis: single-spin flips. Slows down near T<sub>c</sub>.</p>
+      <div class="stats">
+        <div class="stat" tabindex="0" data-tip="Average energy per spin: −2 when all neighbours agree, near 0 when random."><span>⟨e⟩ energy per spin</span><strong id="eAvg">–</strong><small id="eEx">exact –</small></div>
+        <div class="stat" tabindex="0" data-tip="Order level: 1 when every spin agrees, 0 when they are random."><span>⟨|m|⟩ magnetisation</span><strong id="mAvg">–</strong><small id="mEx">exact –</small></div>
+        <div class="stat" tabindex="0" data-tip="Specific heat: how strongly the energy reacts to a temperature change. It peaks at Tc."><span>c<sub>v</sub> specific heat</span><strong id="cv">–</strong><small>N β² var(e)</small></div>
+        <div class="stat" tabindex="0" data-tip="Susceptibility: how easily the order can be pushed around. It spikes at Tc."><span>χ susceptibility</span><strong id="chi">–</strong><small>N β var(|m|)</small></div>
+      </div>
+      <p class="note" id="avgNote">Averages restart after any change. The first 200 sweeps are discarded.</p>
+    </section>
+  </div>
+
+  <div class="traces">
+    <div class="card"><h3>Energy per spin</h3><p class="sub">Last 400 sweeps; white dashes = exact equilibrium value</p><div class="fig"><svg id="cE" role="img" aria-label="Energy trace"></svg></div></div>
+    <div class="card"><h3>Magnetisation m</h3><p class="sub">Last 400 sweeps; below T<sub>c</sub> it locks near ±m₀</p><div class="fig"><svg id="cM" role="img" aria-label="Magnetisation trace"></svg></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="scan" style="padding-top:0"><div class="wrap">
+  <div class="scanhead">
+    <div><h2>Draw the phase transition yourself</h2>
+      <p class="lede">The scan heats the lattice from T = 1.5 to 3.5. At each temperature it equilibrates, measures, and plots a point on Onsager's exact curves.</p></div>
+    <div class="scanctl">
+      <label>Lattice<br><select id="sL"><option value="16">16 × 16</option><option value="32" selected>32 × 32</option><option value="64">64 × 64</option></select></label>
+      <label>Points<br><select id="sN"><option value="11">11</option><option value="21" selected>21</option><option value="41">41</option></select></label>
+      <button id="scanBtn" data-tip="Heat the lattice from 1.5 to 3.5 and plot a measured point at each temperature." class="go">Run scan</button>
+    </div>
+  </div>
+  <div class="bar" aria-hidden="true"><div id="scanBar"></div></div>
+  <p class="note" id="scanNote">Uses the algorithm selected above. Each point gets 300 equilibration sweeps and 1 000 measured sweeps. Hover a point to read its value.</p>
+  <div class="three">
+    <div class="card"><h3>Magnetisation ⟨|m|⟩</h3><div class="fig tall"><svg id="sM" role="img" aria-label="Scan: magnetisation versus temperature"></svg></div></div>
+    <div class="card"><h3>Energy ⟨e⟩</h3><div class="fig tall"><svg id="sE" role="img" aria-label="Scan: energy versus temperature"></svg></div></div>
+    <div class="card"><h3>Specific heat c<sub>v</sub></h3><div class="fig tall"><svg id="sC" role="img" aria-label="Scan: specific heat versus temperature"></svg></div></div>
+  </div>
+  <div class="key"><span><i style="border-color:var(--exact);border-top-style:dashed"></i>exact, infinite lattice (Onsager, Yang)</span><span><i style="border-color:var(--green)"></i>your scan</span><span><i style="border-color:#5d7565;border-top-style:dotted"></i>T<sub>c</sub></span></div>
+</div></section>
+
+<section class="band" id="results" style="background:#050a06;border-block:1px solid var(--line)"><div class="wrap">
+  <h2>The full study recovers Onsager's critical point to four digits</h2>
+  <p class="lede">The full study ran Python + Numba simulations on lattices from 8² to 128²: a 47-temperature Metropolis sweep with 50 000 sweeps per point, plus a dense Wolff run near T<sub>c</sub> for finite-size scaling. Every number below has an exact answer to beat.</p>
+  <div class="nums">
+    <div class="num"><strong>2.2694</strong><span>Critical temperature T<sub>c</sub></span><small>exact 2.26919 · Binder crossing</small></div>
+    <div class="num"><strong>1.752</strong><span>Exponent ratio γ/ν</span><small>exact 7/4 · ± 0.008</small></div>
+    <div class="num"><strong>0.123</strong><span>Exponent ratio β/ν</span><small>exact 1/8 = 0.125</small></div>
+    <div class="num"><strong>z ≈ 2.0</strong><span>Metropolis slowing down</span><small>Wolff: z ≈ 0.27</small></div>
+  </div>
+  <div class="gallery" id="gallery"></div>
+</div></section>
+
+<section class="band" id="method"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="method">
+    <div><h3>The model</h3><p>Spins s = ±1 on an L × L torus with E = −Σ s<sub>i</sub>s<sub>j</sub> − h Σ s<sub>i</sub> over nearest neighbours. Onsager solved it exactly in 1944: a continuous transition at T<sub>c</sub> = 2 / ln(1+√2).</p></div>
+    <div><h3>Metropolis</h3><p>Pick a random spin and compute ΔE = 2s(Σ neighbours + h). Flip it if ΔE ≤ 0, otherwise with probability e<sup>−ΔE/T</sup>. Detailed balance guarantees Boltzmann sampling. One sweep = N attempts.</p></div>
+    <div><h3>Honest error bars</h3><p>Successive sweeps are correlated, so every observable gets a blocked-jackknife error and an integrated autocorrelation time. Exact enumeration of all 65 536 states of a 4×4 lattice checks the whole pipeline.</p></div>
+    <div><h3>Finite-size scaling</h3><p>A finite lattice can't diverge, but its observables scale with L. The Binder-cumulant crossing locates T<sub>c</sub>, peak heights give γ/ν and β/ν, and the curves collapse with the exact exponents.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="run" style="padding-top:0"><div class="wrap">
+  <h2>Run the study yourself</h2>
+  <div style="position:relative">
+<pre id="cmds"><span class="c"># set up (Python 3.10+)</span>
+python -m venv .venv &amp;&amp; .venv/Scripts/activate
+pip install -r requirements.txt
+python -m pytest -q                          <span class="c"># 22 tests vs exact results</span>
+python scripts/run_sweep.py --sizes 8 16 32 64 128 --sweeps 50000 --equil 10000
+python scripts/plot_sweep.py                 <span class="c"># figures + results/summary.json</span>
+python scripts/explore.py                    <span class="c"># snapshots, P(m), hysteresis, GIF</span>
+python scripts/dynamics.py                   <span class="c"># Metropolis vs Wolff slowing down</span></pre>
+    <button id="copy" data-tip="Copy the commands to your clipboard." style="position:absolute;right:10px;top:10px">Copy</button>
+  </div>
+</div></section>
+
+
+</main>
+
+<footer class="band"><div class="wrap">2D Ising model · Metropolis Monte Carlo · Exact results from L. Onsager (1944) and C. N. Yang (1952). Cluster algorithm: U. Wolff (1989).</div></footer>
+
+<dialog id="zoom"><img id="zoomImg" alt=""><button id="zoomClose">Close</button></dialog>
+<div id="tip" role="tooltip" aria-hidden="true"></div>
+<canvas id="wave" aria-hidden="true"></canvas>
+
+<script src="js/lab.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

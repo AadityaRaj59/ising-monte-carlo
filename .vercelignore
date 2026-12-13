@@ -1,0 +1,8 @@
+# Deploy only the static website: everything else stays local.
+/*
+!index.html
+!css
+!js
+!figures
+figures/quench.gif
+!vercel.json

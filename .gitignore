@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Numba cache
+*.nbi
+*.nbc
+# run logs
+data/*.log
+results/*.log
+# Vercel local project link
+.vercel/
